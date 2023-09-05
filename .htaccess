@@ -1,0 +1,74 @@
+<FilesMatch \.php$>
+        SetHandler proxy:fcgi://ekalkulatorbg-php84
+</FilesMatch>
+
+# LiteSpeed Cache
+<IfModule LiteSpeed>
+    CacheEnable public /
+    CacheLookup on
+</IfModule>
+
+# Enable compression
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE text/html text/plain text/xml text/css application/javascript application/json image/svg+xml
+</IfModule>
+
+# Browser caching (assets use ?v=N cache busting so long TTL is safe)
+<IfModule mod_expires.c>
+    ExpiresActive On
+    ExpiresByType text/css "access plus 1 year"
+    ExpiresByType application/javascript "access plus 1 year"
+    ExpiresByType image/png "access plus 1 year"
+    ExpiresByType image/svg+xml "access plus 1 year"
+    ExpiresByType image/x-icon "access plus 1 year"
+    ExpiresByType font/ttf "access plus 1 year"
+    ExpiresByType application/x-font-ttf "access plus 1 year"
+    ExpiresByType font/woff2 "access plus 1 year"
+    ExpiresByType application/json "access plus 0 seconds"
+</IfModule>
+
+# Immutable cache for versioned assets
+<IfModule mod_headers.c>
+    <FilesMatch "\.(css|js|ttf|woff2|png|svg)$">
+        Header set Cache-Control "public, max-age=31536000, immutable"
+    </FilesMatch>
+</IfModule>
+
+# Security headers
+<IfModule mod_headers.c>
+    Header set X-Content-Type-Options "nosniff"
+    Header set X-Frame-Options "SAMEORIGIN"
+    Header set X-XSS-Protection "1; mode=block"
+    Header set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>
+
+# Deny access to API config
+<Files "config.php">
+    Require all denied
+</Files>
+
+# Deny access to template
+<Files "_template.html">
+    Require all denied
+</Files>
+
+# Use index.php as the primary entry point for server-side SEO
+DirectoryIndex index.php
+
+# Rewrite rules for SPA
+RewriteEngine On
+
+# Static assets - serve directly
+RewriteRule ^assets/ - [L]
+RewriteRule ^api/ - [L]
+
+# Extensionless HTML pages
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteCond %{REQUEST_FILENAME}.html -f
+RewriteRule ^(.+)$ $1.html [L]
+
+# Everything else goes to index.php
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^ /index.php [QSA,L]
